@@ -1,0 +1,42 @@
+{
+ "manifest_version": 3,
+ "name": "Tearsheet",
+ "version": "0.1.0",
+ "description": "Saves the picture under the pointer, or the video frame on screen, to your Tearsheet library.",
+ "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAzOVbeD1WSsRVO1qHJu6v2Rc5mvBwj0rG+7ku19xmzbfI32FdSIQNDNThXBFODUYa80W8CVXiiSy7LncobW4i3nIbpLjNReu3Xz8OeqkYYCuMbeoahj+RpczTsp24JXQVRZSx8k+/Vm+kHNYSXaIhgy8JCbw31Ta+erxkC9hWrl1X+PBdN/Dkh258xg8h3gKHe/wUqluezGvU9/sIXZrAXwoMQu3i0kX6xgcZLvyGNIemW8FnHML1BFvGEWfHWQjUvmVmFVjla0Y/wp8ukvb9jaEvLCNBJi5hnI34MINxV517inkaguvC15XQl6Soyf3a/MGK5O/TUIJgGIOZSpRpOQIDAQAB",
+ "minimum_chrome_version": "116",
+ "permissions": [
+  "nativeMessaging",
+  "scripting",
+  "activeTab",
+  "contextMenus",
+  "declarativeNetRequestWithHostAccess"
+ ],
+ "host_permissions": [
+  "<all_urls>"
+ ],
+ "background": {
+  "service_worker": "worker.js"
+ },
+ "action": {
+  "default_title": "Save to Tearsheet",
+  "default_icon": {
+   "16": "icon-16.png",
+   "32": "icon-32.png"
+  }
+ },
+ "icons": {
+  "16": "icon-16.png",
+  "32": "icon-32.png",
+  "48": "icon-48.png",
+  "128": "icon-128.png"
+ },
+ "commands": {
+  "save": {
+   "suggested_key": {
+    "default": "Alt+S"
+   },
+   "description": "Save the picture under the pointer"
+  }
+ }
+}

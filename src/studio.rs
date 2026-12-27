@@ -11,3 +11,5 @@ impl Settings {
     /// The library's folder.
     pub fn root(&self) -> PathBuf { self.library.clone().unwrap_or_else(|| crate::desk::pictures().join(crate::brand::NAME)) }
 }
+/// Wakes the window from another thread.
+pub type Wake = std::sync::Arc<dyn Fn() + Send + Sync>;

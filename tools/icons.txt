@@ -1,0 +1,90 @@
+paintbrush BRUSH
+eraser
+droplets BLEND
+paint-bucket BUCKET
+pipette PICK
+square-dashed SELECT
+lasso
+wand-sparkles WAND
+move
+shapes
+sticker
+rectangle-horizontal RECTANGLE
+circle
+hexagon POLYGON
+star
+slash LINE
+pen-tool PEN
+pencil SCRIBBLE
+mouse-pointer-2 POINTER
+flip-horizontal-2 MIRROR
+flip-vertical-2 MIRROR_V
+flower TURNS
+grid-2x2 TILE
+grid-3x3 GRID
+eye
+eye-off
+lock
+lock-open UNLOCK
+plus
+minus
+x
+check
+chevron-down DOWN
+chevron-right RIGHT
+chevron-left LEFT
+ellipsis DOTS
+trash-2 TRASH
+copy
+undo-2 UNDO
+redo-2 REDO
+upload EXPORT
+save
+folder-open FOLDER
+file-plus NEW
+image
+box MODEL
+columns-2 SPLIT
+sun
+palette
+layers
+corner-left-down CLIP
+settings
+circle-question-mark QUESTION
+languages
+search
+scan FIT
+square MAXIMIZE
+copy-plus LAYER_PLUS
+cable LINK
+unplug UNLINK
+sparkles
+moon
+arrow-left-right SWAP
+hand
+rotate-ccw RESET
+rotate-cw ROTATE
+triangle-alert WARNING
+history RECENT
+keyboard
+menu
+crosshair
+refresh-cw SYNC
+spline PATH
+vector-square NODES
+download
+arrow-down-to-line MERGE
+contrast CREASES
+package-open UNWRAP
+panel-right PANEL
+gem MATERIAL
+waves STEADY
+drama TOON
+blocks PIXELS
+person-standing FIGURE
+grip-vertical GRIP
+swatch-book PATTERN
+circle-dashed EMPTY
+crop
+sliders-horizontal TUNE
+circle-dot DOT
