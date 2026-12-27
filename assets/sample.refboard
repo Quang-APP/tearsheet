@@ -1,0 +1,16 @@
+{
+ "format": "refboard",
+ "version": 1,
+ "id": "b-sample-0001",
+ "name": "Bảng mẫu",
+ "changed": "2026-12-27T16:00:00Z",
+ "app": "Tearsheet 0.1.0",
+ "items": [
+  {"id": "p1", "file": "../Pictures/astronaut.jpg", "width": 512, "height": 512, "x": 0, "y": 0, "w": 300, "title": "Astronaut", "artist": "NASA", "source": "https://example.com/a"},
+  {"id": "p2", "file": "../Pictures/chelsea the cat.webp", "width": 451, "height": 300, "x": 330, "y": -40, "w": 340, "flip": true, "title": "Chelsea"},
+  {"id": "p3", "file": "../Pictures/cà phê.png", "width": 600, "height": 400, "x": 330, "y": 180, "w": 340, "turn": -4, "crop": [0.1, 0.05, 0.9, 0.95]},
+  {"id": "p4", "file": "../Pictures/rocket.jpg", "width": 640, "height": 427, "x": 40, "y": 290, "w": 260, "gray": true, "source": "https://www.youtube.com/watch?v=XXXXXXXXXXX&t=83s", "seconds": 83},
+  {"id": "p5", "file": "../Pictures/horse.gif", "width": 400, "height": 328, "x": 650, "y": 60, "w": 220},
+  {"id": "p6", "file": "../Pictures/not there any more.jpg", "width": 800, "height": 600, "x": 650, "y": 260, "w": 220, "title": "A missing picture, to test"}
+ ]
+}

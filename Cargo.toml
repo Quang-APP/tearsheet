@@ -1,0 +1,73 @@
+[package]
+name = "tearsheet"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.95"
+description = "Tearsheet: a light library of pictures to draw from"
+license = "MIT"
+default-run = "tearsheet"
+
+[lib]
+name = "tearsheet"
+path = "src/lib.rs"
+
+[[bin]]
+name = "tearsheet"
+path = "src/main.rs"
+
+[dependencies]
+winit = { version = "=0.31.0-beta.5", default-features = false, features = ["x11", "wayland", "wayland-dlopen"] }
+wgpu = { version = "30.0", default-features = false, features = ["std", "wgsl"] }
+egui = { version = "0.38.1", default-features = false }
+egui-wgpu = { version = "0.38.1", default-features = false }
+bytemuck = { version = "1.25", features = ["derive"] }
+png = "0.18"
+zune-jpeg = "0.5"
+image-webp = "0.2"
+gif = { version = "0.14", default-features = false, features = ["std"] }
+jpeg-encoder = { version = "0.7", features = ["simd"] }
+matrixmultiply = "0.3"
+memmap2 = "0.9"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tiny-skia = { version = "0.12", default-features = false, features = ["std", "simd"] }
+glam = { version = "0.30", features = ["bytemuck", "serde"] }
+pollster = "0.4"
+
+[target.'cfg(target_os = "linux")'.dependencies]
+wgpu = { version = "30.0", default-features = false, features = ["vulkan"] }
+libc = "0.2"
+
+[target.'cfg(windows)'.dependencies]
+wgpu = { version = "30.0", default-features = false, features = ["vulkan", "dx12"] }
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_UI_Controls_Dialogs", "Win32_UI_WindowsAndMessaging", "Win32_System_Threading", "Win32_System_Registry"] }
+
+[patch.crates-io]
+winit-wayland = { path = "vendor/winit-wayland" }
+winit-x11 = { path = "vendor/winit-x11" }
+winit-win32 = { path = "vendor/winit-win32" }
+
+[profile.release]
+opt-level = "s"
+lto = "fat"
+codegen-units = 1
+panic = "abort"
+strip = true
+
+# The heavy arithmetic wants speed, not a small size.
+[profile.release.package.matrixmultiply]
+opt-level = 3
+
+# Quick rebuilds while working on the app: cargo build --profile fast
+[profile.fast]
+inherits = "release"
+opt-level = 2
+lto = "off"
+codegen-units = 16
+incremental = true
+strip = false
+panic = "unwind"
+
+[profile.dev]
+opt-level = 1
+debug = "line-tables-only"
