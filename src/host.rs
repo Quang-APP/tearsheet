@@ -28,7 +28,8 @@ pub fn run() {
         if n > 80 << 20 { return; }
         let mut b = vec![0; n];
         if i.read_exact(&mut b).is_err() { return; }
-        let r = answer(&b, &mut data).unwrap_or_else(|e| json!({ "ok": false, "error": e }));
+        let mut r = answer(&b, &mut data).unwrap_or_else(|e| json!({ "ok": false, "error": e }));
+        r["lang"] = json!(if Settings::load().lang == crate::i18n::Lang::Vi { "vi" } else { "en" });
         let b = serde_json::to_vec(&r).unwrap();
         if o.write_all(&(b.len() as u32).to_ne_bytes()).and_then(|_| o.write_all(&b)).and_then(|_| o.flush()).is_err() { return; }
     }

@@ -15,7 +15,14 @@ enum Page { None, Settings, Chrome }
 
 /// One picture, large. It grows out of its place among the others and goes back there.
 pub struct Viewer { pub id: String, pub start: Rect, pub at: Instant, pub leaving: bool, pub zoom: f32, pub pan: Vec2, pub flip: bool, pub grey: bool, pub grid: u8, pub pick: bool, pub info: bool, pub slide: f32 }
-pub struct Table { pub b: Board, pub pan: Vec2, pub zoom: f32, pub fit: bool, pub sel: HashSet<usize>, pub undo: Vec<Vec<board::Placed>>, pub hold: Hold, pub grid: u8, pub grey: bool, pub pick: bool, pub at: Instant, name: String }
+pub struct Table { pub b: Board, pub pan: Vec2, pub zoom: f32, pub fit: bool, pub sel: HashSet<usize>, pub undo: Vec<Vec<board::Placed>>, pub hold: Hold, pub grid: u8, pub grey: bool, pub pick: bool, pub at: Instant, name: String, /// Where things were before they were put in order, to glide from there.
+    pub was: Option<Was> }
+pub struct Was { pub items: Vec<board::Placed>, pub pan: Vec2, pub zoom: f32, pub at: Instant }
+impl Table {
+    /// Keeps what is there now: to undo, and to glide from.
+    pub fn keep(&mut self) { self.undo.push(self.b.items.clone()); self.glide(); }
+    pub fn glide(&mut self) { self.was = Some(Was { items: self.b.items.clone(), pan: self.pan, zoom: self.zoom, at: Instant::now() }); }
+}
 #[derive(Clone, PartialEq)]
 pub enum Hold { None, Move(Vec2), Size(usize, f32, f32), Pan, Marquee(Pos2) }
 
@@ -109,7 +116,7 @@ impl App {
             }
             News::Added(new, twice, bad, ids) => {
                 self.shelf.refresh(); self.stale = true; self.work();
-                if let Some(t) = &mut self.table { let v: Vec<&Item> = ids.iter().filter_map(|i| self.shelf.get(i)).collect(); if !v.is_empty() { t.undo.push(t.b.items.clone()); t.b.add(&v); t.fit = true; } self.save_board(); }
+                if let Some(t) = &mut self.table { let v: Vec<&Item> = ids.iter().filter_map(|i| self.shelf.get(i)).collect(); if !v.is_empty() { t.keep(); t.b.add(&v); t.fit = true; } self.save_board(); }
                 let text = match (new, twice) { (0, 0) => String::new(), (0, 1) => tr("Already in your library").into(), (0, n) => format!("{n} {}", tr("pictures were already here")), (1, 0) => tr("Added").into(), (n, 0) => format!("{} {n}", tr("Pictures added:")), (n, t) => format!("{} {n}. {} {t}", tr("Pictures added:"), tr("Already here:")) };
                 if !text.is_empty() { self.say(text, false, None); }
                 if let Some(b) = bad { self.say(b, true, None); }
@@ -218,7 +225,7 @@ impl App {
     // ---- boards ----
 
     fn save_board(&mut self) { if let Some(t) = &mut self.table { if let Err(e) = t.b.save(&self.shelf.root) { let e = format!("{} {e}", tr("The board could not be saved:")); self.say(e, true, None); } else { self.boards = board::all(&self.shelf.root); } } }
-    fn open_board(&mut self, b: Board) { self.chosen.clear(); self.table = Some(Table { name: b.name.clone(), b, pan: Vec2::ZERO, zoom: 1.0, fit: true, sel: HashSet::new(), undo: vec![], hold: Hold::None, grid: 0, grey: false, pick: false, at: Instant::now() }); }
+    fn open_board(&mut self, b: Board) { self.chosen.clear(); self.table = Some(Table { name: b.name.clone(), b, pan: Vec2::ZERO, zoom: 1.0, fit: true, sel: HashSet::new(), undo: vec![], hold: Hold::None, grid: 0, grey: false, pick: false, at: Instant::now(), was: None }); }
     fn gather(&mut self, id: Option<&str>, ids: &[String]) {
         let root = self.shelf.root.clone();
         let mut b = match id.and_then(|i| self.boards.iter().find(|b| b.id == i)) { Some(b) => b.clone(), None => Board::new(&root, &format!("{} {}", tr("Board"), self.boards.len() + 1)) };
@@ -268,7 +275,6 @@ impl App {
         let ctx = ui.ctx().clone();
         let full = ui.max_rect();
         let t = theme();
-        self.pics.hold = self.view.as_ref().map(|v| v.id.clone());
         self.pics.tick(&ctx);
         if i18n::now() != self.set.lang { i18n::set(self.set.lang); }
         ui.painter().rect_filled(full, 0.0, t.table);
@@ -331,6 +337,8 @@ impl App {
         if done { egui::Popup::close_all(ui.ctx()); }
         done
     }
+    /// The colour at a place in a picture, once it has been read.
+    pub fn colour(&mut self, id: &str, at: Vec2) -> Option<Color32> { let f = self.shelf.get(id).map(|i| self.shelf.path(i))?; self.pics.colour(id, at, f) }
     pub fn changed_board(&mut self) { self.save_board(); }
 
     fn bar(&mut self, ui: &mut Ui, r: Rect, win: &mut Win) {
@@ -400,7 +408,7 @@ impl App {
     fn square(&self, id: &str) -> Rect { let a = self.shelf.get(id).map_or(1.0, |i| i.w as f32 / i.h.max(1) as f32); if a > 1.0 { let d = (1.0 - 1.0 / a) / 2.0; Rect::from_min_max(pos2(d, 0.0), pos2(1.0 - d, 1.0)) } else { let d = (1.0 - a) / 2.0; Rect::from_min_max(pos2(0.0, d * 0.6), pos2(1.0, 1.0 - d * 1.4)) } }
     fn tones(&mut self, ui: &mut Ui) {
         ui.spacing_mut().item_spacing = vec2(4.0, 4.0);
-        let of = |h: f32, s: f32, v: f32| { let c = egui::epaint::Hsva::new(h, s, v, 1.0).to_srgb(); [c[0], c[1], c[2]] };
+        let of = |h: f32, s: f32, v: f32| [5.0, 3.0, 1.0f32].map(|n| { let k = (n + h * 6.0) % 6.0; ((v - v * s * k.min(4.0 - k).clamp(0.0, 1.0)) * 255.0).round() as u8 });
         let mut pick = None;
         ui.horizontal(|ui| { for i in 0..12 { let c = of(i as f32 / 12.0, 0.78, 0.86); if swatch(ui, c, (self.hue * 12.0).round() as i32 == i && self.tone.is_some()).clicked() { self.hue = i as f32 / 12.0; pick = Some(c); } } });
         for row in 0..4 { ui.horizontal(|ui| { for i in 0..12 { let u = i as f32 / 11.0; let c = of(self.hue, (1.0 - u * 0.95) * [1.0, 0.85, 0.7, 0.5][row], [0.95, 0.7, 0.46, 0.24][row]); if swatch(ui, c, self.tone == Some(c)).clicked() { pick = Some(c); } } }); }

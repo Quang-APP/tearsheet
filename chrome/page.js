@@ -95,8 +95,14 @@
   // ---- what the person sees ----
   let root, last, card, timer;
   const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const VI = { 'Saving…': 'Đang lưu…', Saved: 'Đã lưu', 'Already in your library': 'Đã có trong kho', 'Not saved': 'Chưa lưu được', 'Your first picture': 'Tấm đầu tiên của bạn', 'pictures in Tearsheet': 'ảnh trong Tearsheet', Undo: 'Hoàn tác', 'Taken out again': 'Đã bỏ ra', 'Click a picture, or drag over an area. Esc to stop': 'Bấm vào một ảnh, hoặc kéo chọn một vùng. Esc để thôi',
+    'Tearsheet did not answer. Open the app, then Settings, Connect Chrome.': 'Tearsheet không trả lời. Mở app, vào Cài đặt, bấm Nối với Chrome.', 'This picture could not be read': 'Không đọc được ảnh này', 'This picture is too small': 'Ảnh này quá nhỏ', 'The site did not give the picture': 'Trang này không cho lấy ảnh' };
+  let vi = false;
+  const tr = t => (vi && VI[t]) || t;
+  // While something fills the screen, only what lies inside it can be seen.
+  const home = () => { const f = document.fullscreenElement; return f && !/^(video|img|canvas|iframe)$/i.test(f.tagName) ? f : document.documentElement; };
   function stage() {
-    if (root?.host.isConnected) return root;
+    if (root?.host.isConnected) { if (root.host.parentNode !== home()) home().append(root.host); return root; }
     const h = document.createElement('tearsheet-ui');
     h.style.cssText = 'all:initial;position:fixed;inset:0;z-index:2147483647;pointer-events:none';
     root = h.attachShadow({ mode: 'closed' });
@@ -114,11 +120,12 @@ button{all:unset;cursor:pointer;padding:6px 10px;margin-left:auto;border-radius:
 .tip{position:fixed;left:50%;top:20px;transform:translateX(-50%);padding:9px 16px;border-radius:999px;background:#1e1e1e;color:#ecece9;box-shadow:0 6px 24px #0006}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}`);
     root.adoptedStyleSheets = [s];
-    document.documentElement.append(h);
+    home().append(h);
     return root;
   }
   const make = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; };
   function say(m) {
+    vi = m.lang === 'vi';
     const r = stage();
     clearTimeout(timer);
     const old = card;
@@ -127,14 +134,14 @@ button{all:unset;cursor:pointer;padding:6px 10px;margin-left:auto;border-radius:
     let pic = make('i');
     if (m.thumb) { pic = make('img'); pic.src = m.thumb; }
     const text = make('div');
-    text.append(make('b', '', { busy: 'Saving…', saved: 'Saved', twice: 'Already in your library', bad: 'Not saved' }[m.state]));
-    const line = m.state === 'saved' ? (m.count === 1 ? 'Your first picture' : `${m.count} pictures in Tearsheet`) : m.text;
+    text.append(make('b', '', tr({ busy: 'Saving…', saved: 'Saved', twice: 'Already in your library', bad: 'Not saved' }[m.state])));
+    const line = m.state === 'saved' ? (m.count === 1 ? tr('Your first picture') : `${m.count} ${tr('pictures in Tearsheet')}`) : m.text && tr(m.text);
     if (line) text.append(make('span', '', line));
     card.append(...(m.state === 'bad' ? [] : [pic]), text);
     if (m.state === 'bad') card.style.paddingLeft = '16px';
     if (m.state === 'saved') {
-      const b = make('button', '', 'Undo');
-      b.onclick = async () => { b.disabled = true; const a = await chrome.runtime.sendMessage({ op: 'undo', id: m.id }).catch(() => null); if (a?.ok) { text.querySelector('b').textContent = 'Taken out again'; text.querySelector('span')?.remove(); b.remove(); } };
+      const b = make('button', '', tr('Undo'));
+      b.onclick = async () => { b.disabled = true; const a = await chrome.runtime.sendMessage({ op: 'undo', id: m.id }).catch(() => null); if (a?.ok) { text.querySelector('b').textContent = tr('Taken out again'); text.querySelector('span')?.remove(); b.remove(); } };
       card.append(b);
     }
     r.append(card);
@@ -153,9 +160,10 @@ button{all:unset;cursor:pointer;padding:6px 10px;margin-left:auto;border-radius:
   }
 
   let stop;
-  function pick() {
+  function pick(lang) {
+    vi = lang === 'vi';
     if (stop) return stop();
-    const r = stage(), pane = make('div', 'pick'), mark = make('div', 'mark'), tip = make('div', 'tip', 'Click a picture, or drag over an area. Esc to stop');
+    const r = stage(), pane = make('div', 'pick'), mark = make('div', 'mark'), tip = make('div', 'tip', tr('Click a picture, or drag over an area. Esc to stop'));
     let hit = null, from = null;
     const put = (b, now) => { mark.classList.toggle('now', !!now); mark.classList.toggle('on', !!b); if (b) Object.assign(mark.style, { left: b.x + 'px', top: b.y + 'px', width: b.w + 'px', height: b.h + 'px' }); };
     const at = (x, y) => { pane.style.pointerEvents = 'none'; const l = document.elementsFromPoint(x, y); pane.style.pointerEvents = ''; return l.find(e => kind(e) && kind(e) !== 'back' && large(e)) || l.slice(0, 6).find(e => kind(e) && large(e)) || null; };

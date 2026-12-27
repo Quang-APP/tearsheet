@@ -10,6 +10,7 @@
   "scripting",
   "activeTab",
   "contextMenus",
+  "storage",
   "declarativeNetRequestWithHostAccess"
  ],
  "host_permissions": [

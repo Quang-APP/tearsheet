@@ -5,11 +5,22 @@ const PART = 6 * 1024 * 1024; // bytes in one message; a multiple of 3, so that 
 const run = (tab, frames, func, args = []) => chrome.scripting.executeScript({ target: { tabId: tab.id, ...frames }, func, args });
 async function ready(tab) { await chrome.scripting.executeScript({ target: { tabId: tab.id, allFrames: true }, files: ['page.js'] }); }
 
-chrome.runtime.onInstalled.addListener(() => {
+// The language is the app's: it comes with every answer.
+const lang = async () => (await chrome.storage.local.get('lang')).lang || 'en';
+async function speak(l) {
+  if (!l || l === await lang()) return;
+  await chrome.storage.local.set({ lang: l });
+  menus();
+}
+async function menus() {
+  const vi = await lang() === 'vi';
   chrome.contextMenus.removeAll(() => {
-    chrome.contextMenus.create({ id: 'one', title: 'Save picture to Tearsheet', contexts: ['image', 'video'] });
-    chrome.contextMenus.create({ id: 'pick', title: 'Choose a picture or an area for Tearsheet', contexts: ['page', 'link', 'selection', 'frame'] });
+    chrome.contextMenus.create({ id: 'one', title: vi ? 'Lưu ảnh vào Tearsheet' : 'Save picture to Tearsheet', contexts: ['image', 'video'] });
+    chrome.contextMenus.create({ id: 'pick', title: vi ? 'Chọn ảnh hoặc một vùng cho Tearsheet' : 'Choose a picture or an area for Tearsheet', contexts: ['page', 'link', 'selection', 'frame'] });
   });
+}
+chrome.runtime.onInstalled.addListener(() => {
+  menus();
   talk({ op: 'hello' }).catch(() => {});
 });
 chrome.commands.onCommand.addListener((c, tab) => { if (c === 'save') start(tab, false); });
@@ -32,14 +43,14 @@ async function start(tab, pick, info) {
       const hit = all.filter(r => r.result && !r.result.frame).sort((a, b) => (b.result.sure - a.result.sure) || (b.frameId - a.frameId))[0];
       if (hit) return save(tab, hit.result, hit.frameId);
     }
-    await run(tab, { frameIds: [0] }, () => window.__tearsheet.pick());
+    await run(tab, { frameIds: [0] }, l => window.__tearsheet.pick(l), [await lang()]);
   } catch (e) {
     // Chrome's own pages and the web store let no extension in.
     badge('!');
   }
 }
 function badge(t) { chrome.action.setBadgeBackgroundColor({ color: t === '!' ? '#c0452f' : '#2f8f4e' }); chrome.action.setBadgeText({ text: t }); setTimeout(() => chrome.action.setBadgeText({ text: '' }), 2500); }
-const say = (tab, frame, m) => run(tab, { frameIds: [frame] }, m => window.__tearsheet?.say(m), [m]).catch(() => {});
+const say = async (tab, frame, m) => run(tab, { frameIds: [frame] }, m => window.__tearsheet?.say(m), [{ ...m, lang: await lang() }]).catch(() => {});
 
 async function save(tab, f, frame = 0) {
   await say(tab, frame, { state: 'busy' });
@@ -124,6 +135,7 @@ function talk(...messages) {
     let i = 0;
     port.onDisconnect.addListener(() => no(new Error(chrome.runtime.lastError?.message || 'disconnected')));
     port.onMessage.addListener(r => {
+      speak(r.lang);
       if (!r.ok) { no(new Error(r.error || 'The app could not save it')); port.disconnect(); return; }
       if (++i < messages.length) port.postMessage(messages[i]); else { yes(r); port.disconnect(); }
     });

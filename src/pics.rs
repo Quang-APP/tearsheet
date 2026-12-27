@@ -9,8 +9,9 @@ pub type Key = (String, u32, bool);
 pub enum From { Thumb(Vec<u8>), File(PathBuf) }
 struct Work { list: Mutex<VecDeque<(Key, From)>>, bell: Condvar }
 pub struct Tex { pub h: TextureHandle, pub born: Instant, used: u64 }
-pub struct Pics { work: Arc<Work>, back: mpsc::Receiver<(Key, Option<ColorImage>)>, pub have: HashMap<Key, Tex>, asked: HashMap<Key, u64>, bad: std::collections::HashSet<Key>, frame: u64, /// Kept in the processor's memory for picking colours: the one that is looked at.
-    pub held: Option<(String, Arc<ColorImage>)>, pub hold: Option<String>, waiting: Vec<(Key, ColorImage)> }
+pub struct Pics { work: Arc<Work>, back: mpsc::Receiver<(Key, Option<ColorImage>)>, pub have: HashMap<Key, Tex>, asked: HashMap<Key, u64>, bad: std::collections::HashSet<Key>, frame: u64, waiting: Vec<(Key, ColorImage)>,
+    /// One picture in the processor's memory, for taking colours from it.
+    held: Option<(String, ColorImage)>, holding: Option<(String, mpsc::Receiver<ColorImage>)>, wake: Wake }
 pub const SIZES: [u32; 5] = [240, 480, 1024, 2048, 4096];
 /// Bytes on the graphics card before the oldest have to go.
 const ROOM: usize = 320 << 20;
@@ -34,7 +35,7 @@ impl Pics {
                 wake();
             });
         }
-        Self { work, back, have: HashMap::new(), asked: HashMap::new(), bad: Default::default(), frame: 0, held: None, hold: None, waiting: vec![] }
+        Self { work, back, have: HashMap::new(), asked: HashMap::new(), bad: Default::default(), frame: 0, held: None, holding: None, wake, waiting: vec![] }
     }
     /// Once for every new picture of the window. Hands a few pictures to the graphics card, lets old ones go.
     pub fn tick(&mut self, ctx: &egui::Context) {
@@ -44,7 +45,6 @@ impl Pics {
         while left > 0 && !self.waiting.is_empty() {
             let (k, i) = self.waiting.remove(0);
             left -= (i.resolution()[0] * i.resolution()[1] * 4) as i64;
-            if self.hold.as_ref() == Some(&k.0) && !k.2 && k.1 >= 1024 { self.held = Some((k.0.clone(), Arc::new(i.clone()))); }
             let h = ctx.load_texture(&k.0, i, TextureOptions::LINEAR);
             self.have.insert(k, Tex { h, born: Instant::now(), used: self.frame });
         }
@@ -72,6 +72,21 @@ impl Pics {
         let mut under = None;
         if best.is_none_or(|b| b.1 < 0.2) { for s in SIZES.into_iter().rev().filter(|s| *s != want) { if let Some(t) = self.have.get_mut(&(id.to_string(), s, grey)) { t.used = self.frame; under = Some(t.h.id()); break; } } }
         (under, best)
+    }
+    /// The colour of a picture at a place in it, from 0 to 1 both ways. None until the picture has been read.
+    pub fn colour(&mut self, id: &str, at: egui::Vec2, file: PathBuf) -> Option<egui::Color32> {
+        if let Some((i, rx)) = &self.holding && let Ok(p) = rx.try_recv() { self.held = Some((i.clone(), p)); self.holding = None; }
+        if let Some((i, img)) = &self.held && i == id {
+            let [w, h] = img.resolution();
+            return Some(img.pixels()[((at.y.max(0.0) * h as f32) as usize).min(h - 1) * w + ((at.x.max(0.0) * w as f32) as usize).min(w - 1)]);
+        }
+        if self.holding.as_ref().is_none_or(|h| h.0 != id) {
+            let (tx, rx) = mpsc::channel();
+            self.holding = Some((id.into(), rx));
+            let wake = self.wake.clone();
+            std::thread::spawn(move || { if let Some(p) = std::fs::read(file).ok().and_then(|d| pic::read(&d).ok()) { let (w, h) = pic::fit(p.w, p.h, 1600); let p = if (w, h) == (p.w, p.h) { p } else { pic::scale(&p, w, h) }; let _ = tx.send(ColorImage::from_rgba_unmultiplied([p.w as usize, p.h as usize], &p.px)); wake(); } });
+        }
+        None
     }
     pub fn forget(&mut self, id: &str) { self.have.retain(|k, _| k.0 != id); self.bad.retain(|k| k.0 != id); }
     pub fn missing(&self, id: &str) -> bool { self.bad.iter().any(|k| k.0 == id) }

@@ -49,13 +49,12 @@ pub fn show(a: &mut App, ui: &mut Ui, full: Rect, win: &mut Win) {
         if grid > 0 && k > 0.9 { lines(&p, r, grid); }
         // Taking a colour.
         let mut said = None;
-        if pick && let Some(at) = ctx.pointer_hover_pos().filter(|a| r.contains(*a)) && let Some((_, img)) = a.pics.held.as_ref().filter(|h| h.0 == id) {
+        if pick && let Some(at) = ctx.pointer_hover_pos().filter(|a| r.contains(*a)) {
             let mut q = (at - r.min) / r.size();
             if flip { q.x = 1.0 - q.x; }
-            let c = img.pixels()[((q.y * img.resolution()[1] as f32) as usize).min(img.resolution()[1] - 1) * img.resolution()[0] + ((q.x * img.resolution()[0] as f32) as usize).min(img.resolution()[0] - 1)];
+            let c = a.colour(&id, q);
             ctx.set_cursor_icon(egui::CursorIcon::Crosshair);
-            loupe(&p, at, c);
-            if resp.clicked() { said = Some(c); }
+            if let Some(c) = c { loupe(&p, at, c); if resp.clicked() { said = Some(c); } }
         } else if resp.clicked() && !leaving && !r.contains(resp.interact_pointer_pos().unwrap_or_default()) { let v = a.view.as_mut().unwrap(); v.leaving = true; v.at = Instant::now(); }
         if let Some(c) = said { let h = format!("#{:02X}{:02X}{:02X}", c.r(), c.g(), c.b()); a.say(format!("{} {h}", tr("Copied")), false, None); win.copy = Some(Copied::Text(h)); }
         if a.pics.missing(&id) { p.text(room.center(), Align2::CENTER_CENTER, tr("The file is gone or can't be read"), font(14.0), t.dim); }
@@ -108,7 +107,7 @@ pub fn show(a: &mut App, ui: &mut Ui, full: Rect, win: &mut Win) {
             if tool(&mut ui.new_child(egui::UiBuilder::new().id_salt(by).max_rect(Rect::from_center_size(pos2(x, room.center().y), Vec2::splat(38.0)))), ic, false, 38.0, "").clicked() || key(key_) { to = Some((n, by)); }
         }
         if gone { to = a.beside(&id, 1).or_else(|| a.beside(&id, -1)).map(|n| (n, 1)); a.drop_one(id.clone()); if to.is_none() { a.view = None; return; } }
-        if let Some((n, by)) = to { let v = a.view.as_mut().unwrap(); v.id = n; v.zoom = 1.0; v.pan = Vec2::ZERO; v.slide = by as f32 * 90.0; v.start = Rect::from_center_size(full.center(), Vec2::splat(80.0)); a.pics.held = None; }
+        if let Some((n, by)) = to { let v = a.view.as_mut().unwrap(); v.id = n; v.zoom = 1.0; v.pan = Vec2::ZERO; v.slide = by as f32 * 90.0; v.start = Rect::from_center_size(full.center(), Vec2::splat(80.0)); }
     });
 }
 pub fn lines(p: &egui::Painter, r: Rect, kind: u8) {

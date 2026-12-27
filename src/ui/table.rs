@@ -48,11 +48,14 @@ pub fn show(a: &mut App, ui: &mut Ui, r: Rect, win: &mut Win) {
     let mut open = None;
     if resp.double_clicked() && !b.pick { open = hit.map(|n| b.b.items[n].id.clone()); }
     else if resp.clicked() && !b.pick { match hit { Some(n) => { if m.shift || m.ctrl { if !b.sel.remove(&n) { b.sel.insert(n); } } else { b.sel = HashSet::from([n]); } } None => b.sel.clear() } }
-    // The pictures.
+    // The pictures. After tidying up they glide to their new places.
+    let g = b.was.as_ref().map_or(1.0, |w| motion::soft(w.at.elapsed().as_secs_f32() / 0.38));
+    if g >= 1.0 || motion::calm() || b.hold != Hold::None { b.was = None; } else { ctx.request_repaint(); }
     let to = |x: f32, y: f32| mid + b.pan + vec2(x, y) * b.zoom;
     for (n, i) in b.b.items.iter().enumerate() {
         let e = 1.0 - (1.0 - ((k * 1.5 - n as f32 * 0.03).clamp(0.0, 1.0))).powi(4);
-        let q = Rect::from_center_size(to(i.x, i.y) + vec2(0.0, 26.0 * (1.0 - e)), vec2(i.w, i.h()) * b.zoom);
+        let mut q = Rect::from_center_size(to(i.x, i.y) + vec2(0.0, 26.0 * (1.0 - e)), vec2(i.w, i.h()) * b.zoom);
+        if let Some(w) = &b.was { let o = w.items.get(n).filter(|o| o.id == i.id).or_else(|| w.items.iter().find(|o| o.id == i.id)); if let Some(o) = o { let o = rect_of(o, mid + w.pan, w.zoom); q = Rect::from_min_max(o.min.lerp(q.min, g), o.max.lerp(q.max, g)); } }
         if !q.intersects(r) { continue; }
         if a.shelf.get(&i.id).is_none() { p.rect_filled(q, 6.0, t.panel); p.text(q.center(), Align2::CENTER_CENTER, if i.title.is_empty() { tr("No longer in the library") } else { &i.title }, font(12.0), t.dim); }
         let uv = if i.flip { Rect::from_min_max(pos2(1.0, 0.0), pos2(0.0, 1.0)) } else { FULL };
@@ -70,23 +73,23 @@ pub fn show(a: &mut App, ui: &mut Ui, r: Rect, win: &mut Win) {
     if b.pick && resp.hovered() && let Some(n) = hit {
         let i = &b.b.items[n];
         let q = rect_of(i, mid + b.pan, b.zoom);
-        a.pics.hold = Some(i.id.clone());
-        if a.pics.held.as_ref().is_none_or(|h| h.0 != i.id) { a.paint(&p.with_clip_rect(Rect::NOTHING), &i.id, Rect::from_min_size(Pos2::ZERO, Vec2::splat(1000.0)), FULL, 0.0, 0.0, false, 1.0); if a.pics.held.as_ref().is_none_or(|h| h.0 != i.id) && !a.pics.busy() { a.pics.forget(&i.id); } ctx.request_repaint(); }
-        else if let Some((_, img)) = &a.pics.held { let mut u = (at - q.min) / q.size(); if i.flip { u.x = 1.0 - u.x; } let c = img.pixels()[((u.y * img.resolution()[1] as f32) as usize).min(img.resolution()[1] - 1) * img.resolution()[0] + ((u.x * img.resolution()[0] as f32) as usize).min(img.resolution()[0] - 1)]; super::viewer::loupe(&p, at, c); if resp.clicked() { let h = format!("#{:02X}{:02X}{:02X}", c.r(), c.g(), c.b()); win.copy = Some(Copied::Text(h.clone())); a.say(format!("{} {h}", tr("Copied")), false, None); } }
+        let mut u = (at - q.min) / q.size();
+        if i.flip { u.x = 1.0 - u.x; }
+        if let Some(c) = a.colour(&i.id, u) { super::viewer::loupe(&p, at, c); if resp.clicked() { let h = format!("#{:02X}{:02X}{:02X}", c.r(), c.g(), c.b()); win.copy = Some(Copied::Text(h.clone())); a.say(format!("{} {h}", tr("Copied")), false, None); } }
     }
     // Keys.
     if !typing && a.view.is_none() {
         let hit = |k| ctx.input(|i| i.key_pressed(k));
         use egui::Key as K;
-        if m.ctrl { if hit(K::Z) && let Some(u) = b.undo.pop() { b.b.items = u; b.sel.clear(); save = true; } if hit(K::A) { b.sel = (0..b.b.items.len()).collect(); } }
+        if m.ctrl { if hit(K::Z) && !b.undo.is_empty() { b.glide(); b.b.items = b.undo.pop().unwrap(); b.sel.clear(); save = true; } if hit(K::A) { b.sel = (0..b.b.items.len()).collect(); } }
         else {
             if hit(K::Delete) && !b.sel.is_empty() { b.undo.push(b.b.items.clone()); let mut n = 0; b.b.items.retain(|_| { n += 1; !b.sel.contains(&(n - 1)) }); b.sel.clear(); save = true; }
             if hit(K::F) && !b.sel.is_empty() { b.undo.push(b.b.items.clone()); for n in &b.sel { b.b.items[*n].flip = !b.b.items[*n].flip; } save = true; }
             if hit(K::G) { if b.sel.is_empty() { b.grey = !b.grey; } else { b.undo.push(b.b.items.clone()); for n in &b.sel { b.b.items[*n].gray = !b.b.items[*n].gray; } save = true; } }
             if hit(K::D) { b.grid = (b.grid + 1) % 4; }
             if hit(K::I) { b.pick = !b.pick; }
-            if hit(K::T) { b.undo.push(b.b.items.clone()); b.b.tidy(); b.fit = true; save = true; }
-            if hit(K::Num0) { b.fit = true; ctx.request_repaint(); }
+            if hit(K::T) { b.keep(); b.b.tidy(); b.fit = true; save = true; }
+            if hit(K::Num0) { b.glide(); b.fit = true; ctx.request_repaint(); }
             if hit(K::CloseBracket) && !b.sel.is_empty() { let mut top = vec![]; let mut n = 0; b.b.items.retain(|i| { n += 1; if b.sel.contains(&(n - 1)) { top.push(i.clone()); false } else { true } }); let s = b.b.items.len(); b.b.items.extend(top); b.sel = (s..b.b.items.len()).collect(); save = true; }
         }
     }
@@ -116,9 +119,9 @@ pub fn bar(a: &mut App, ui: &mut Ui, r: Rect, y: f32) {
     if tool(&mut spot(ui, "grid"), icons::GRID, b.grid > 0, 34.0, &format!("{}\nD", tr("Grid: thirds, quarters, eighths"))).clicked() { b.grid = (b.grid + 1) % 4; }
     if tool(&mut spot(ui, "grey"), icons::CREASES, b.grey, 34.0, &format!("{}\nG", tr("Black and white, to see light and dark"))).clicked() { b.grey = !b.grey; }
     let tidy = tool(&mut spot(ui, "tidy"), icons::TILE, false, 34.0, &format!("{}\nT", tr("Tidy up"))).clicked();
-    if tidy { b.undo.push(b.b.items.clone()); b.b.tidy(); b.fit = true; }
+    if tidy { b.keep(); b.b.tidy(); b.fit = true; }
     popup_at(&more, 250.0, egui::RectAlign::BOTTOM_END, |ui| {
-        if item(ui, Some(icons::FIT), tr("Show everything"), "0").clicked() { if let Some(b) = &mut a.table { b.fit = true; } ui.close(); }
+        if item(ui, Some(icons::FIT), tr("Show everything"), "0").clicked() { if let Some(b) = &mut a.table { b.glide(); b.fit = true; } ui.close(); }
         if item(ui, Some(icons::FOLDER), tr("Show in folder"), "").clicked() { if let Some(b) = &a.table { crate::desk::reveal(&b.b.path); } ui.close(); }
         note(ui, tr("F flips a picture, G takes its colour away, ] brings it to the front, Delete takes it off the board."));
         rule(ui);
