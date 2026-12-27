@@ -4,7 +4,8 @@ use egui::{Align2, Color32, Id, Order, Painter, Pos2, Rect, Sense, Ui, Vec2, pos
 use std::{collections::{HashMap, HashSet}, path::{Path, PathBuf}, sync::mpsc, time::{Duration, Instant}};
 
 #[derive(Default)]
-pub struct Win { pub maximized: bool, pub full: bool, pub min: bool, pub max: bool, pub close: bool, pub drag: bool, pub dropping: bool, pub copy: Option<Copied>, pub paste: bool }
+pub struct Win { pub maximized: bool, pub full: bool, pub min: bool, pub max: bool, pub close: bool, pub drag: bool, pub dropping: bool, pub copy: Option<Copied>, pub paste: bool, /// Smock, and the board to open in it.
+    pub smock: Option<(PathBuf, PathBuf)> }
 pub enum Copied { Text(String), Picture(pic::Pic) }
 pub enum News { Words(String, Vec<Vec<f32>>), NoModel, Added(usize, usize, Option<String>, Vec<String>), Changed, Chosen(Option<PathBuf>), Library(Option<PathBuf>), Joined(Result<(Vec<&'static str>, PathBuf), String>), Bad(String) }
 #[derive(Clone)]
@@ -236,10 +237,10 @@ impl App {
         self.chosen.clear();
         if id.is_none() { self.open_board(b); } else { self.say(format!("{} {}", tr("Added to"), b.name), false, Some(("Open", Act::Board(b.id)))); }
     }
-    fn to_smock(&mut self) {
+    fn to_smock(&mut self, win: &mut Win) {
         let Some(t) = &self.table else { return };
         match board::smock() {
-            Ok(p) => { let r = std::process::Command::new(p).arg("--board").arg(&t.b.path).stdin(std::process::Stdio::null()).stdout(std::process::Stdio::null()).stderr(std::process::Stdio::null()).spawn(); match r { Ok(mut c) => { std::thread::spawn(move || { let _ = c.wait(); }); self.say(tr("Opening in Smock"), false, None); } Err(e) => self.say(e.to_string(), true, None) } }
+            Ok(p) => { win.smock = Some((p, t.b.path.clone())); self.say(tr("Opening in Smock"), false, None); }
             Err(true) => self.say(tr("This Smock doesn't know boards yet. Install Smock 0.2.0 or newer"), true, None),
             Err(false) => self.say(tr("Smock isn't installed on this computer"), true, None),
         }
@@ -364,7 +365,7 @@ impl App {
         }
         x -= 10.0;
         let mut spot = |ui: &mut Ui, w: f32, name: &'static str| { let a = Rect::from_min_max(pos2(x - w, y - 17.0), pos2(x, y + 17.0)); x -= w + 6.0; ui.new_child(egui::UiBuilder::new().id_salt(name).max_rect(a).layout(egui::Layout::left_to_right(egui::Align::Center))) };
-        if self.table.is_some() { let mut u = spot(ui, 170.0, "smock"); u.set_clip_rect(r); if button_w(&mut u, Some(icons::BRUSH), tr("Open in Smock"), true, Some(166.0)).clicked() { self.to_smock(); } ui::table::bar(self, ui, Rect::from_min_max(pos2(r.left(), r.top()), pos2(x, r.bottom())), y); return; }
+        if self.table.is_some() { let mut u = spot(ui, 170.0, "smock"); u.set_clip_rect(r); if button_w(&mut u, Some(icons::BRUSH), tr("Open in Smock"), true, Some(166.0)).clicked() { self.to_smock(win); } ui::table::bar(self, ui, Rect::from_min_max(pos2(r.left(), r.top()), pos2(x, r.bottom())), y); return; }
         if tool(&mut spot(ui, 34.0, "settings"), icons::SETTINGS, false, 34.0, tr("Settings")).clicked() { self.page = Page::Settings; }
         let add = tool(&mut spot(ui, 34.0, "add"), icons::PLUS, false, 34.0, tr("Add pictures"));
         popup_at(&add, 250.0, egui::RectAlign::BOTTOM_END, |ui| {
@@ -712,6 +713,13 @@ pub fn put_extension() -> Result<PathBuf, String> {
 }
 impl Table { pub fn name_mut(&mut self) -> &mut String { &mut self.name } }
 impl App {
+    pub fn open_smock(&mut self, p: PathBuf, board: PathBuf, token: Option<String>) {
+        let mut c = std::process::Command::new(p);
+        c.arg("--board").arg(board).stdin(std::process::Stdio::null()).stdout(std::process::Stdio::null()).stderr(std::process::Stdio::null());
+        // Lets it come to the front: without this the desktop would keep it behind.
+        if let Some(t) = token { c.env("XDG_ACTIVATION_TOKEN", &t).env("DESKTOP_STARTUP_ID", t); }
+        match c.spawn() { Ok(mut c) => { std::thread::spawn(move || { let _ = c.wait(); }); } Err(e) => self.say(e.to_string(), true, None) }
+    }
     pub fn close_board(&mut self) { self.rename_board(); self.table = None; self.stale = true; }
     pub fn rename_board(&mut self) { let root = self.shelf.root.clone(); if let Some(t) = &mut self.table { let n = t.name.trim().to_string(); if !n.is_empty() && n != t.b.name { if let Err(e) = t.b.rename(&root, &n) { self.say(e, true, None); } self.boards = board::all(&root); } } }
     /// The pictures stay in the library; the board's file waits with the removed ones.

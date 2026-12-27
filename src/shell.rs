@@ -26,6 +26,8 @@ struct App {
     home: Home, ctx: egui::Context, paint: egui_wgpu::Renderer, jobs: Vec<egui::ClippedPrimitive>, screen: egui_wgpu::ScreenDescriptor, input: egui::RawInput, bar: Win,
     start: Instant, mods: ModifiersState, at: Vec2, fresh: bool, again: Option<Instant>, pressed: Vec<u8>, cursor: Option<CursorIcon>, ime: bool,
     drag: Option<(DataTransferId, bool)>, paste: Option<Paste>, look: (bool, bool), saved: Settings, saved_at: Instant, round: bool, first: bool,
+    /// Smock and a board, waiting for the desktop's leave to come to the front.
+    smock: Option<(PathBuf, PathBuf, Instant)>,
 }
 impl ApplicationHandler for Boot {
     fn can_create_surfaces(&mut self, el: &dyn ActiveEventLoop) {
@@ -39,6 +41,7 @@ impl ApplicationHandler for Boot {
         if a.home.quit { a.keep(); el.exit(); return; }
         let now = Instant::now();
         if a.again.is_some_and(|t| t <= now) { a.again = None; a.touch(); }
+        if let Some((p, b, t)) = a.smock.take() { if t <= now { a.home.open_smock(p, b, None); } else { a.again = Some(a.again.map_or(t, |x| x.min(t))); a.smock = Some((p, b, t)); } }
         if a.saved_at.elapsed().as_secs() > 3 { a.saved_at = now; a.keep(); }
         el.set_control_flow(a.again.map_or(ControlFlow::Wait, ControlFlow::WaitUntil));
     }
@@ -117,7 +120,7 @@ impl App {
         let home = Home::new(set.clone(), Arc::new(move || proxy.wake_up()), max);
         let mut a = Self {
             surface, conf, gpu, corner: None, home, ctx, paint, jobs: vec![], screen: egui_wgpu::ScreenDescriptor { size_in_pixels: [1, 1], pixels_per_point: 1.0 }, input: Default::default(), bar: Win::default(), start,
-            mods: ModifiersState::empty(), at: Vec2::ZERO, fresh: true, again: None, pressed: vec![], cursor: None, ime: false, drag: None, paste: None, look: (set.dark, set.calm), saved: set, saved_at: Instant::now(), round, first: true, win,
+            mods: ModifiersState::empty(), at: Vec2::ZERO, fresh: true, again: None, pressed: vec![], cursor: None, ime: false, drag: None, paste: None, look: (set.dark, set.calm), saved: set, saved_at: Instant::now(), round, first: true, smock: None, win,
         };
         a.frame(None);
         a.win.request_redraw();
@@ -211,6 +214,11 @@ impl App {
         if b.max { self.win.set_maximized(!self.win.is_maximized()); }
         if b.close { self.home.quit = true; }
         if let (Some(c), Some(el)) = (b.copy, el) { match c { Copied::Text(t) => copy_text(el, t), Copied::Picture(p) => copy_picture(el, p.w, p.h, &p.px) } }
+        if let Some((p, d)) = b.smock {
+            #[cfg(target_os = "linux")]
+            { use winit::platform::startup_notify::WindowExtStartupNotify; let _ = self.win.request_activation_token(); }
+            self.smock = Some((p, d, Instant::now() + Duration::from_millis(if cfg!(windows) { 0 } else { 500 })));
+        }
         if let (true, Some(el)) = (b.paste, el) { self.fetch(el, false); }
     }
     /// Turns the input method on only while a text field has the focus, so that it never swallows a shortcut.
@@ -241,6 +249,7 @@ impl App {
         match e {
             WindowEvent::RedrawRequested => self.frame(Some(el)),
             WindowEvent::SurfaceResized(_) | WindowEvent::ScaleFactorChanged { .. } | WindowEvent::ThemeChanged(_) => self.touch(),
+            WindowEvent::ActivationTokenDone { token, .. } => if let Some((p, d, _)) = self.smock.take() { self.home.open_smock(p, d, Some(token.into_raw())); },
             WindowEvent::CloseRequested => self.home.quit = true,
             WindowEvent::Focused(on) => { if !on { self.pressed.clear(); self.mods = ModifiersState::empty(); self.input.events.push(egui::Event::PointerGone); } else { self.home.woke(); } self.input.events.push(egui::Event::WindowFocused(on)); self.touch(); }
             WindowEvent::ModifiersChanged(m) => { self.mods = m.state(); let m = self.egui_mods(); self.input.events.push(egui::Event::ModifiersChanged(m)); self.touch(); }
