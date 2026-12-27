@@ -1,7 +1,7 @@
 //! The library: ordinary picture files in an ordinary folder. What is known about them stands in a list
 //! beside them (.tearsheet/list.jsonl), one line for each change, so that nothing is ever half written and
 //! the program that Chrome starts can add to it while the app is open.
-use crate::{desk, pic::{self, Kind, Pic, Res, TONES}};
+use crate::{desk, pic::{self, Kind, Res, TONES}};
 use serde::{Deserialize, Serialize};
 use std::{collections::HashMap, fs::{self, File, OpenOptions}, io::{Read, Seek, SeekFrom, Write}, path::{Path, PathBuf}, time::{SystemTime, UNIX_EPOCH}};
 
@@ -265,7 +265,7 @@ pub fn model() -> PathBuf {
 mod test {
     use super::*;
     fn dir(n: &str) -> PathBuf { let d = std::env::temp_dir().join(format!("tearsheet-{n}-{}", new_id())); fs::create_dir_all(&d).unwrap(); d }
-    fn some(c: u8) -> Vec<u8> { pic::png(&Pic { w: 40, h: 30, px: [c, 90, 200, 255].repeat(1200) }) }
+    fn some(c: u8) -> Vec<u8> { pic::png(&pic::Pic { w: 40, h: 30, px: [c, 90, 200, 255].repeat(1200) }) }
     #[test]
     fn library() {
         let d = dir("lib");

@@ -9,3 +9,8 @@ pub mod pic;
 pub mod shelf;
 pub mod studio;
 pub mod words;
+pub mod app;
+pub mod gpu;
+pub mod pics;
+pub mod shell;
+pub mod ui;

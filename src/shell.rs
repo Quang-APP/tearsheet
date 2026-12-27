@@ -187,7 +187,6 @@ impl App {
         raw.screen_rect = Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(size[0] as f32 / ppp, size[1] as f32 / ppp)));
         raw.max_texture_side = Some(self.gpu.max_size as usize);
         raw.focused = self.win.has_focus();
-        raw.modifiers = self.egui_mods();
         raw.viewports.entry(egui::ViewportId::ROOT).or_default().native_pixels_per_point = Some(ppp);
         self.ctx.set_pixels_per_point(ppp);
         let (home, bar) = (&mut self.home, &mut self.bar);
@@ -224,7 +223,6 @@ impl App {
             _ => {}
         }
     }
-    fn full_screen(&mut self) { let on = self.win.fullscreen().is_some(); self.win.set_fullscreen((!on).then_some(winit::monitor::Fullscreen::Borderless(None))); }
 
     /// Near the border the window can be made larger.
     fn edge(&self) -> Option<ResizeDirection> {

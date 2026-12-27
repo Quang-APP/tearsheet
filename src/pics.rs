@@ -43,7 +43,7 @@ impl Pics {
         let mut left = 6 << 20;
         while left > 0 && !self.waiting.is_empty() {
             let (k, i) = self.waiting.remove(0);
-            left -= (i.size[0] * i.size[1] * 4) as i64;
+            left -= (i.resolution()[0] * i.resolution()[1] * 4) as i64;
             if self.hold.as_ref() == Some(&k.0) && !k.2 && k.1 >= 1024 { self.held = Some((k.0.clone(), Arc::new(i.clone()))); }
             let h = ctx.load_texture(&k.0, i, TextureOptions::LINEAR);
             self.have.insert(k, Tex { h, born: Instant::now(), used: self.frame });
@@ -60,19 +60,18 @@ impl Pics {
         let gone: Vec<Key> = self.asked.iter().filter(|a| *a.1 + 3 < f).map(|a| a.0.clone()).collect();
         if !gone.is_empty() { self.work.list.lock().unwrap().retain(|(k, _)| { let drop = gone.contains(k); if drop { self.asked.remove(k); } !drop }); }
     }
-    /// The best that is here now for a picture shown `px` points of the screen large; asks for a better one.
-    pub fn get(&mut self, id: &str, px: f32, grey: bool, from: impl FnOnce(bool) -> Option<From>) -> Option<(egui::TextureId, f32)> {
+    /// A picture shown `px` points of the screen large: another size of it to lie under, and the right one with
+    /// its age. Asks for what is missing.
+    pub fn get(&mut self, id: &str, px: f32, grey: bool, from: impl FnOnce(bool) -> Option<From>) -> (Option<egui::TextureId>, Option<(egui::TextureId, f32)>) {
         let want = SIZES.into_iter().find(|s| *s as f32 >= px * 0.92).unwrap_or(4096);
         let key = (id.to_string(), want, grey);
         let mut best = None;
         if let Some(t) = self.have.get_mut(&key) { t.used = self.frame; best = Some((t.h.id(), t.born.elapsed().as_secs_f32())); }
         else if let Some(a) = self.asked.get_mut(&key) { *a = self.frame; }
         else if !self.bad.contains(&key) && !self.waiting.iter().any(|w| w.0 == key) && let Some(f) = from(want <= 480) { self.asked.insert(key.clone(), self.frame); self.work.list.lock().unwrap().push_back((key, f)); self.work.bell.notify_one(); }
-        if best.is_none_or(|b| b.1 < 0.2) {
-            // Until then, another size of it.
-            for s in SIZES.into_iter().rev().filter(|s| *s != want) { if let Some(t) = self.have.get_mut(&(id.to_string(), s, grey)) { t.used = self.frame; return Some((t.h.id(), 9.0)); } }
-        }
-        best
+        let mut under = None;
+        if best.is_none_or(|b| b.1 < 0.2) { for s in SIZES.into_iter().rev().filter(|s| *s != want) { if let Some(t) = self.have.get_mut(&(id.to_string(), s, grey)) { t.used = self.frame; under = Some(t.h.id()); break; } } }
+        (under, best)
     }
     pub fn forget(&mut self, id: &str) { self.have.retain(|k, _| k.0 != id); self.bad.retain(|k| k.0 != id); }
     pub fn missing(&self, id: &str) -> bool { self.bad.iter().any(|k| k.0 == id) }

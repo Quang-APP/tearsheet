@@ -121,3 +121,25 @@ pub fn pictures() -> PathBuf {
     }
     home().join("Pictures")
 }
+fn quiet(c: &mut std::process::Command) { if let Ok(mut c) = c.stdin(std::process::Stdio::null()).stdout(std::process::Stdio::null()).stderr(std::process::Stdio::null()).spawn() { std::thread::spawn(move || { let _ = c.wait(); }); } }
+/// Opens a web page in the person's browser.
+pub fn browse(url: &str) { if !(url.starts_with("https://") || url.starts_with("http://")) { return; } if cfg!(windows) { quiet(std::process::Command::new("rundll32").args(["url.dll,FileProtocolHandler", url])); } else { quiet(std::process::Command::new("xdg-open").arg(url)); } }
+/// Lets the person mark a part of the screen, with the desktop's own tool. None when they changed their mind.
+#[cfg(target_os = "linux")]
+pub fn capture() -> Result<Option<PathBuf>, String> {
+    use dbus::{Bus, Value as V};
+    let e = |e: std::io::Error| e.to_string();
+    let mut bus = Bus::session().map_err(e)?;
+    bus.call("org.freedesktop.DBus", "/org/freedesktop/DBus", "org.freedesktop.DBus", "AddMatch", &[V::text("type='signal',interface='org.freedesktop.portal.Request',member='Response'")]).map_err(e)?;
+    let o = V::table(vec![("handle_token", V::text(format!("{}c{}", crate::brand::ID, std::process::id()))), ("interactive", V::Bool(true))]);
+    let r = bus.call("org.freedesktop.portal.Desktop", "/org/freedesktop/portal/desktop", "org.freedesktop.portal.Screenshot", "Screenshot", &[V::text(""), o]).map_err(e)?;
+    let Some(V::Path(handle)) = r.first().cloned() else { return Err("no answer".into()) };
+    loop {
+        let Some(m) = bus.next(std::time::Duration::from_secs(600)).map_err(e)? else { return Ok(None) };
+        if m.member != "Response" || m.path != handle { continue; }
+        if !matches!(m.body.first(), Some(V::U32(0))) { return Ok(None); }
+        return Ok(m.body.get(1).and_then(|r| r.get("uri")).and_then(|u| u.as_str()).and_then(path_of));
+    }
+}
+#[cfg(not(target_os = "linux"))]
+pub fn capture() -> Result<Option<PathBuf>, String> { let _ = std::process::Command::new("explorer").arg("ms-screenclip:").spawn(); Ok(None) }

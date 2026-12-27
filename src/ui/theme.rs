@@ -20,8 +20,8 @@ pub struct Theme {
     pub dark: bool,
 }
 const fn g(v: u8) -> Color32 { Color32::from_gray(v) }
-pub const DARK: Theme = Theme { table: g(48), panel: g(30), raised: g(44), hover: g(58), line: g(56), text: g(236), dim: g(158), on: Color32::from_rgb(243, 240, 233), on_text: g(24), good: Color32::from_rgb(126, 201, 140), bad: Color32::from_rgb(236, 128, 110), shade: 110, dark: true };
-pub const LIGHT: Theme = Theme { table: g(186), panel: g(246), raised: g(232), hover: g(219), line: g(214), text: g(28), dim: g(102), on: g(34), on_text: g(250), good: Color32::from_rgb(42, 130, 66), bad: Color32::from_rgb(190, 56, 36), shade: 46, dark: false };
+pub const DARK: Theme = Theme { table: g(25), panel: g(37), raised: g(50), hover: g(64), line: g(54), text: g(236), dim: g(158), on: Color32::from_rgb(243, 240, 233), on_text: g(24), good: Color32::from_rgb(126, 201, 140), bad: Color32::from_rgb(236, 128, 110), shade: 110, dark: true };
+pub const LIGHT: Theme = Theme { table: g(243), panel: g(255), raised: g(231), hover: g(219), line: g(217), text: g(28), dim: g(102), on: g(34), on_text: g(250), good: Color32::from_rgb(42, 130, 66), bad: Color32::from_rgb(190, 56, 36), shade: 46, dark: false };
 
 thread_local!(static NOW: Cell<Theme> = const { Cell::new(DARK) });
 pub fn theme() -> Theme { NOW.get() }

@@ -1,0 +1,305 @@
+Add pictures
+Thêm ảnh
+
+Add pictures you have
+Thêm ảnh bạn đang có
+
+Add to board
+Cho vào bảng
+
+Added
+Đã thêm
+
+Added to
+Đã cho vào
+
+Already here:
+Đã có sẵn:
+
+Already in your library
+Ảnh này đã có trong kho
+
+An empty board
+Bảng còn trống
+
+Back to the library
+Về kho ảnh
+
+Black and white, to see light and dark
+Đen trắng, để thấy sáng tối
+
+Board
+Bảng
+
+Board removed. Its pictures stay in the library
+Đã xóa bảng. Ảnh vẫn còn trong kho
+
+Capture a part of the screen
+Chụp một vùng màn hình
+
+Choose a picture…
+Chọn một ảnh…
+
+Choose none
+Bỏ chọn
+
+Chrome has reached this app
+Chrome đã nối được với app
+
+Clear
+Xóa tìm kiếm
+
+Close
+Đóng
+
+Connect Chrome
+Nối với Chrome
+
+Copied
+Đã chép
+
+Copied. In the window for choosing, press Ctrl+L and paste
+Đã chép. Trong cửa sổ chọn thư mục, bấm Ctrl+L rồi dán vào
+
+Copied. Paste it into Chrome's address bar
+Đã chép. Dán vào thanh địa chỉ của Chrome
+
+Copy
+Chép
+
+Copy a colour
+Lấy màu
+
+Copy the folder's path
+Chép đường dẫn thư mục
+
+Dark
+Tối
+
+Delete this board
+Xóa bảng này
+
+Describe it: hand holding a sword
+Tả ảnh bạn cần: tay cầm kiếm
+
+Descriptions can't be searched: the search model is missing. Names still work.
+Chưa tìm theo mô tả được vì thiếu file tìm kiếm. Tìm theo tên vẫn chạy.
+
+Done
+Xong
+
+Drag files or a folder into this window, or choose one
+Kéo file hay cả thư mục vào đây, hoặc bấm để chọn
+
+Drag pictures here
+Kéo ảnh vào đây
+
+F flips a picture, G takes its colour away, ] brings it to the front, Delete takes it off the board.
+F lật ảnh, G chuyển đen trắng, ] đưa lên trên cùng, Delete bỏ ảnh khỏi bảng.
+
+Files and whole folders can also be dragged into the window.
+Kéo file hay cả thư mục vào cửa sổ cũng được.
+
+Find by colour
+Tìm theo màu
+
+Find similar
+Tìm ảnh giống
+
+Flip
+Lật ngang
+
+From a game, a film, another app
+Từ game, phim hay app khác
+
+Go back, choose pictures and press Add to board. Or drag files in here.
+Quay lại kho, chọn ảnh rồi bấm Cho vào bảng. Hoặc kéo file vào đây.
+
+Grid: thirds, quarters, eighths
+Lưới: chia ba, chia bốn, chia tám
+
+Hover over any picture on a web page and press Alt+S.
+Đưa chuột lên một ảnh trên web rồi bấm Alt+S.
+
+I don't know this word, try it in English:
+Mình chưa biết từ này, bạn thử tiếng Anh:
+
+Keep what you want to draw from
+Giữ lại những gì bạn muốn vẽ theo
+
+Language
+Ngôn ngữ
+
+Larger text and buttons
+Chữ và nút lớn hơn
+
+Less likely
+Ít giống hơn
+
+Less motion
+Bớt chuyển động
+
+Let go to add
+Thả ra để thêm
+
+Library
+Kho ảnh
+
+Light
+Sáng
+
+Look
+Giao diện
+
+Looking for
+Đang tìm
+
+More
+Thêm nữa
+
+New board
+Bảng mới
+
+No longer in the library
+Không còn trong kho
+
+Nothing fits well. The closest ones:
+Chưa có ảnh nào thật khớp. Gần nhất là:
+
+Once this is done, press Alt+S on a picture or a playing video.
+Làm một lần thôi. Sau đó bấm Alt+S trên ảnh hoặc video đang chạy.
+
+Open
+Mở
+
+Open in Smock
+Mở trong Smock
+
+Open the folder
+Mở thư mục
+
+Open the page it came from
+Mở trang gốc
+
+Open this address in Chrome and switch on Developer mode, at the top right.
+Mở địa chỉ này trong Chrome rồi bật Developer mode ở góc trên bên phải.
+
+Opening in Smock
+Đang mở trong Smock
+
+Paste
+Dán
+
+Pasted
+Ảnh dán
+
+Picture removed
+Đã xóa ảnh
+
+Pictures
+Ảnh
+
+Pictures added:
+Số ảnh đã thêm:
+
+Pictures like this one
+Những ảnh giống ảnh này
+
+Pictures removed:
+Số ảnh đã xóa:
+
+Press Load unpacked and choose this folder:
+Bấm Load unpacked rồi chọn thư mục này:
+
+Remove
+Xóa
+
+Removed pictures are kept for 30 days in the hidden folder .tearsheet/removed.
+Ảnh đã xóa được giữ 30 ngày trong thư mục ẩn .tearsheet/removed.
+
+Save from Chrome
+Lưu từ Chrome
+
+Save from Chrome…
+Lưu từ Chrome…
+
+Save into the folder that should be the library
+Lưu vào thư mục bạn muốn dùng làm kho
+
+Save while browsing
+Lưu khi lướt web
+
+Set up Chrome once, then press Alt+S on any picture or video
+Cài vào Chrome một lần, rồi bấm Alt+S trên ảnh hay video
+
+Settings
+Cài đặt
+
+Show everything
+Xem hết cả bảng
+
+Show in folder
+Xem trong thư mục
+
+Smock isn't installed on this computer
+Máy này chưa cài Smock
+
+Still looking through new pictures:
+Đang xem ảnh mới:
+
+That folder is the library itself
+Thư mục đó chính là kho ảnh
+
+The board could not be saved:
+Chưa lưu được bảng:
+
+The file is gone or can't be read
+File không còn hoặc không đọc được
+
+The library can't be opened:
+Không mở được kho ảnh:
+
+The screen could not be captured
+Không chụp được màn hình
+
+This Smock doesn't know boards yet. Install Smock 0.2.0 or newer
+Smock trên máy chưa mở được bảng. Bạn cài Smock 0.2.0 trở lên nhé
+
+This folder is your library now
+Từ giờ thư mục này là kho ảnh
+
+Tidy up
+Xếp lại cho gọn
+
+To save from a web page, press Alt+S there
+Muốn lưu từ trang web thì bấm Alt+S ngay trên trang đó
+
+Undo
+Hoàn tác
+
+Untitled
+Chưa có tên
+
+Use another folder…
+Dùng thư mục khác…
+
+Waiting for Chrome…
+Đang chờ Chrome…
+
+Your Chrome comes from the software store (Flatpak) and can't reach other apps. Install the .deb from google.com/chrome instead.
+Chrome của bạn cài từ kho phần mềm (Flatpak) nên không nối được với app khác. Bạn cài bản .deb ở google.com/chrome nhé.
+
+Your pictures stay in a folder of your own, on this computer.
+Ảnh nằm trong một thư mục của bạn, ngay trên máy này.
+
+and what it shows…
+và trong ảnh có gì…
+
+chosen
+ảnh đang chọn
+
+only JPEG, PNG, WebP and GIF pictures can come in
+chỉ nhận ảnh JPEG, PNG, WebP và GIF
+
+pictures were already here
+ảnh đã có sẵn trong kho
