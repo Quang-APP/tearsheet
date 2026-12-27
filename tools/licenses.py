@@ -37,7 +37,7 @@ for (name, version), p in sorted(seen.items()):
         add(who, f"The package names its license, {p.get('license')}, without a text of its own. Source: {p.get('repository') or 'crates.io'}")
 for f in sorted((root / "assets").rglob("*LICENSE*")) + sorted((root / "assets").rglob("OFL*")):
     add(f"{f.parent.name}/{f.name}", f.read_text(errors="replace"))
-out = ["Smock is made with the work below. Thank you.\n"]
+out = ["Tearsheet is made with the work below. Thank you.\n"]
 for t in order:
     out.append("=" * 78 + "\n" + "\n".join(texts[t]) + "\n" + "-" * 78 + "\n" + t + "\n")
 (root / "LICENSES.txt").write_text("\n".join(out))

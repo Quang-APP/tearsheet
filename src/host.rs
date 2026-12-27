@@ -100,6 +100,13 @@ pub fn join() -> Result<Vec<&'static str>, String> {
     let _ = &note;
     Ok(told)
 }
+/// Takes the notes away again, when the app is removed.
+pub fn leave() {
+    #[cfg(target_os = "linux")]
+    for (_, d) in browsers() { let _ = std::fs::remove_file(d.join("NativeMessagingHosts").join(format!("{}.json", crate::brand::HOST))); }
+    #[cfg(windows)]
+    for k in ["Google\\Chrome", "Microsoft\\Edge", "BraveSoftware\\Brave-Browser"] { let _ = std::process::Command::new("reg").args(["delete", &format!("HKCU\\Software\\{k}\\NativeMessagingHosts\\{}", crate::brand::HOST), "/f"]).output(); }
+}
 /// Chrome from a software store lives in a box of its own and can't start other programs.
 pub fn boxed() -> bool { cfg!(target_os = "linux") && std::env::var_os("HOME").map(PathBuf::from).is_some_and(|h| h.join(".var/app/com.google.Chrome").is_dir() && !h.join(".config/google-chrome").is_dir()) }
 

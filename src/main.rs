@@ -10,6 +10,7 @@ fn main() {
         "--work" => shelf::work(&a.get(1).map(Into::into).unwrap_or_else(|| Settings::load().root()), &shelf::model(), &|_, _| {}),
         // Tells the browsers here where this program is, and puts the extension's folder in its place.
         "--join" => tearsheet::app::put_extension().and_then(|d| host::join().map(|t| { println!("{}\n{}", d.display(), t.join(", ")); })),
+        "--leave" => { host::leave(); Ok(()) }
         "--boards" => { for b in board::all(&Settings::load().root()) { println!("{}", b.path.display()); } Ok(()) }
         _ => shell::run(a.into_iter().map(Into::into).collect()),
     };

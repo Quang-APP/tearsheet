@@ -493,6 +493,7 @@ impl App {
                     if item(ui, Some(icons::FOLDER), tr("Show in folder"), "").clicked() { if let Some(i) = self.shelf.get(&id) { desk::reveal(&self.shelf.path(i)); } ui.close(); }
                     rule(ui);
                     let ids = vec![id.clone()];
+                    if !self.boards.is_empty() { note(ui, tr("Add to board")); }
                     self.put_on_board(ui, &ids);
                     rule(ui);
                     if item(ui, Some(icons::TRASH), tr("Remove"), "").clicked() { self.delete(vec![id.clone()]); ui.close(); }
@@ -668,7 +669,7 @@ impl App {
     fn toasts(&mut self, ctx: &egui::Context, full: Rect) {
         let t = theme();
         let mut act = None;
-        let mut y = full.bottom() - if self.chosen.is_empty() || self.view.is_some() { 22.0 } else { 84.0 };
+        let mut y = full.bottom() - if self.chosen.is_empty() && self.view.is_none() { 22.0 } else { 84.0 };
         let long = |b: &Toast| if b.bad || b.act.is_some() { 7.0 } else { 3.0 };
         for (i, b) in self.toasts.iter().enumerate().rev() {
             let age = b.born.elapsed().as_secs_f32();

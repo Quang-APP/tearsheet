@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Name=Tearsheet
+GenericName=Drawing references
+Comment=Save pictures while browsing, find them again, lay them out to draw from
+Comment[vi]=Lưu ảnh khi lướt web, tìm lại nhanh, xếp thành bảng để vẽ theo
+Exec=tearsheet %F
+Icon=tearsheet
+StartupWMClass=tearsheet
+Categories=Graphics;Viewer;
+MimeType=image/png;image/jpeg;image/webp;image/gif;
+Keywords=reference;moodboard;pictures;draw;art;tham khảo;ảnh;vẽ;
+StartupNotify=true
