@@ -59,6 +59,12 @@ Trong bảng: kéo để dời, kéo góc để phóng to, cuộn để lại g�
 | `0` | Xem hết |
 | `Ctrl+Z` | Hoàn tác |
 
+## Tập vẽ theo giờ
+
+Bấm hình đồng hồ ở góc trên, chọn 30 giây tới 10 phút cho mỗi ảnh, rồi **Bắt đầu**. App lần lượt đưa ảnh ngẫu nhiên, vòng tròn ở dưới cạn dần là hết giờ và sang ảnh sau.
+
+Ảnh lấy từ chỗ bạn đang đứng: đang tìm `bàn tay` thì chỉ tập bàn tay, đang chọn vài ảnh thì chỉ các ảnh đó, đang mở bảng thì lấy trong bảng. `Phím cách` tạm dừng, mũi tên để đổi ảnh, `F` lật, `G` đen trắng, `D` lưới, `Esc` kết thúc.
+
 ## Mang sang Smock
 
 Mở bảng, bấm **Mở trong Smock**. Bảng nằm cạnh chỗ vẽ, không bao giờ bị xuất theo tranh. Bấm vào ảnh trong đó là lấy màu ngay. Sửa bảng bên Tearsheet thì bên Smock đổi theo. File Smock tự nhớ bảng của nó. Cần Smock 0.2.0 trở lên.

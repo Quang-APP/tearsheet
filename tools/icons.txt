@@ -88,3 +88,6 @@ circle-dashed EMPTY
 crop
 sliders-horizontal TUNE
 circle-dot DOT
+timer
+play
+pause

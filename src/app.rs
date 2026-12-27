@@ -33,7 +33,7 @@ pub struct App {
     list: Vec<String>, sure: usize, stale: bool, place: Vec<[f32; 4]>, tall: f32, wide: f32, high: f32, top: bool,
     shown: HashMap<String, Rect>, from: HashMap<String, Rect>, moved: Option<Instant>, scroll: f32,
     chosen: HashSet<String>, anchor: Option<String>, carry: Option<Vec<String>>,
-    pub view: Option<Viewer>, pub table: Option<Table>,
+    pub view: Option<Viewer>, pub table: Option<Table>, pub round: Option<ui::practice::Round>,
     toasts: Vec<Toast>, page: Page, joined: Option<Result<(Vec<&'static str>, PathBuf), String>>, model: bool, busy: (usize, usize), hue: f32,
     news: mpsc::Receiver<News>, tell: mpsc::Sender<News>, wake: Wake, ask: mpsc::Sender<String>, max: u32, seen_chrome: bool, bg: Vec<f32>,
 }
@@ -71,7 +71,7 @@ impl App {
         let mut a = Self {
             boards: board::all(&shelf.root), pics: Pics::new(wake.clone()), quit: false, looks, q: String::new(), asked: String::new(), reading: None, vecs: vec![], told: String::new(), tone: None, like: None, focus: false,
             list: vec![], sure: 0, stale: true, place: vec![], tall: set.tall, wide: 0.0, high: 0.0, top: false, shown: HashMap::new(), from: HashMap::new(), moved: None, scroll: 0.0,
-            chosen: HashSet::new(), anchor: None, carry: None, view: None, table: None, toasts: vec![], page: Page::None, joined: None, model: true, busy: (0, 0), hue: 0.08, news, tell, wake, ask, max, seen_chrome: host::seen(), bg: vec![], shelf, set,
+            chosen: HashSet::new(), anchor: None, carry: None, view: None, table: None, round: None, toasts: vec![], page: Page::None, joined: None, model: true, busy: (0, 0), hue: 0.08, news, tell, wake, ask, max, seen_chrome: host::seen(), bg: vec![], shelf, set,
         };
         for e in late { a.say(format!("{} {e}", tr("The library can't be opened:")), true, None); }
         a.work();
@@ -286,6 +286,7 @@ impl App {
         self.bar(ui, Rect::from_min_size(full.min, vec2(full.width(), BAR)), win);
         if self.table.is_none() { self.tray(&ctx, full); }
         if self.view.is_some() { ui::viewer::show(self, ui, full, win); }
+        if self.round.is_some() { ui::practice::show(self, &ctx, full, win); }
         self.pages(&ctx, full);
         self.toasts(&ctx, full);
         if win.dropping {
@@ -300,6 +301,7 @@ impl App {
 
     fn keys(&mut self, ctx: &egui::Context, win: &mut Win) {
         use egui::Key as K;
+        if self.round.is_some() { self.quit |= ctx.input(|i| i.modifiers.ctrl && i.key_pressed(K::Q)); return; }
         let typing = ctx.egui_wants_keyboard_input();
         let (hit, ctrl) = ctx.input(|i| (i.events.iter().filter_map(|e| match e { egui::Event::Key { key, pressed: true, .. } => Some(*key), _ => None }).collect::<Vec<_>>(), i.modifiers.ctrl));
         for k in hit {
@@ -330,6 +332,20 @@ impl App {
     pub fn like(&mut self, id: &str) { self.q.clear(); self.typed(); self.tone = None; self.like = Some(id.into()); self.stale = true; self.top = true; }
     pub fn drop_one(&mut self, id: String) { self.delete(vec![id]); }
     pub fn paint(&mut self, p: &Painter, id: &str, r: Rect, uv: Rect, round: f32, alpha: f32, grey: bool, sharp: f32) { self.draw(p, id, r, uv, round, alpha, grey, sharp); }
+    /// The small window before a timed round, and what it draws from: what is chosen, found, or on the board.
+    pub fn practise(&mut self, from: &egui::Response) {
+        if !egui::Popup::is_id_open(&from.ctx, egui::Popup::default_response_id(from)) && !from.clicked() { return; }
+        let (name, ids): (&str, Vec<String>) = if let Some(t) = &self.table { (tr("From this board"), t.b.items.iter().map(|i| i.id.clone()).filter(|i| self.shelf.get(i).is_some()).collect()) }
+            else if !self.chosen.is_empty() { (tr("From what is chosen"), self.chosen.iter().cloned().collect()) }
+            else if self.searching() && self.sure > 0 { (tr("From what was found"), self.list[..self.sure.min(self.list.len())].to_vec()) }
+            else { (tr("From the whole library"), self.shelf.items.iter().map(|i| i.id.clone()).collect()) };
+        if popup_at(from, 270.0, egui::RectAlign::BOTTOM_END, |ui| ui::practice::setup(ui, &mut self.set.pace, name, ids.len())) == Some(true) {
+            egui::Popup::close_all(&from.ctx);
+            self.focus = false;
+            from.ctx.memory_mut(|m| m.stop_text_input());
+            self.round = Some(ui::practice::Round::new(ids, self.set.pace));
+        }
+    }
     pub fn put_on_board(&mut self, ui: &mut Ui, ids: &[String]) -> bool {
         let mut done = false;
         for b in self.boards.clone().iter().take(12) { if item(ui, Some(icons::LAYERS), &b.name, &b.items.len().to_string()).clicked() { self.gather(Some(&b.id), ids); done = true; } }
@@ -377,6 +393,7 @@ impl App {
             go(ui, icons::LINK, tr("Save from Chrome…"), "Alt+S", &mut || { self.page = Page::Chrome; });
             note(ui, tr("Files and whole folders can also be dragged into the window."));
         });
+        if !self.shelf.items.is_empty() { let time = tool(&mut spot(ui, 34.0, "time"), icons::TIMER, false, 34.0, tr("Timed practice")); self.practise(&time); }
         // The search, in the middle.
         let w = (r.width() * 0.5).clamp(300.0, 620.0).min(x - r.left() - 24.0);
         let c = (r.center().x - w / 2.0).max(r.left() + EDGE).min(x - w - 8.0);

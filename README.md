@@ -1,6 +1,6 @@
 # Tearsheet
 
-A light library for drawing references, written in Rust, with a small Chrome extension. Save the picture or video frame you are looking at with one key, find it again by describing it, by colour or by likeness, and lay pictures out on boards that open beside your painting in Smock. Everything stays on your computer. Linux first; the code is kept ready for Windows. English and Vietnamese.
+A light library for drawing references, written in Rust, with a small Chrome extension. Save the picture or video frame you are looking at with one key, find it again by describing it, by colour or by likeness, and lay pictures out on boards that open beside your painting in Smock, and practise drawing against the clock. Everything stays on your computer. Linux first; the code is kept ready for Windows. English and Vietnamese.
 
 Hướng dẫn tiếng Việt: [HUONG-DAN.md](HUONG-DAN.md)
 

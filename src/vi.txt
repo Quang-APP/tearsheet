@@ -303,3 +303,69 @@ chỉ nhận ảnh JPEG, PNG, WebP và GIF
 
 pictures were already here
 ảnh đã có sẵn trong kho
+
+Timed practice
+Tập vẽ theo giờ
+
+Time for each picture
+Thời gian cho mỗi ảnh
+
+All
+Hết
+
+Black and white
+Đen trắng
+
+Flip some of them
+Lật ngẫu nhiên vài ảnh
+
+Start
+Bắt đầu
+
+Before
+Ảnh trước
+
+Next
+Ảnh sau
+
+Go on
+Tiếp tục
+
+Pause
+Tạm dừng
+
+Space
+Phím cách
+
+Finish
+Kết thúc
+
+Round finished
+Xong một lượt
+
+picture
+ảnh
+
+pictures
+ảnh
+
+minute
+phút
+
+minutes
+phút
+
+Another round
+Thêm lượt nữa
+
+From this board
+Từ bảng này
+
+From what is chosen
+Từ ảnh đang chọn
+
+From what was found
+Từ ảnh tìm được
+
+From the whole library
+Từ cả kho

@@ -78,7 +78,7 @@ pub fn show(a: &mut App, ui: &mut Ui, r: Rect, win: &mut Win) {
         if let Some(c) = a.colour(&i.id, u) { super::viewer::loupe(&p, at, c); if resp.clicked() { let h = format!("#{:02X}{:02X}{:02X}", c.r(), c.g(), c.b()); win.copy = Some(Copied::Text(h.clone())); a.say(format!("{} {h}", tr("Copied")), false, None); } }
     }
     // Keys.
-    if !typing && a.view.is_none() {
+    if !typing && a.view.is_none() && a.round.is_none() {
         let hit = |k| ctx.input(|i| i.key_pressed(k));
         use egui::Key as K;
         if m.ctrl { if hit(K::Z) && !b.undo.is_empty() { b.glide(); b.b.items = b.undo.pop().unwrap(); b.sel.clear(); save = true; } if hit(K::A) { b.sel = (0..b.b.items.len()).collect(); } }
@@ -114,6 +114,7 @@ pub fn bar(a: &mut App, ui: &mut Ui, r: Rect, y: f32) {
     let mut x = r.right() - 6.0;
     let mut spot = |ui: &mut Ui, n: &'static str| { let q = Rect::from_min_size(pos2(x - 34.0, y - 17.0), Vec2::splat(34.0)); x -= 38.0; ui.new_child(egui::UiBuilder::new().id_salt(n).max_rect(q)) };
     let more = tool(&mut spot(ui, "more"), icons::DOTS, false, 34.0, tr("More"));
+    if a.table.as_ref().is_some_and(|b| !b.b.items.is_empty()) { let time = tool(&mut spot(ui, "time"), icons::TIMER, false, 34.0, tr("Timed practice")); a.practise(&time); }
     let Some(b) = &mut a.table else { return };
     if tool(&mut spot(ui, "pick"), icons::PICK, b.pick, 34.0, &format!("{}\nI", tr("Copy a colour"))).clicked() { b.pick = !b.pick; }
     if tool(&mut spot(ui, "grid"), icons::GRID, b.grid > 0, 34.0, &format!("{}\nD", tr("Grid: thirds, quarters, eighths"))).clicked() { b.grid = (b.grid + 1) % 4; }
